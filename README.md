@@ -2,7 +2,7 @@
 
 A hands-on learning journey from "how does an LLM work?" to a working **RAG system running fully on my own Mac**, with no cloud APIs. The goal is a local LLM with my own RAG and my own MCP server, understanding every layer along the way.
 
-Each lesson has a short explanation, runnable code (Python standard library only, apart from `tiktoken` in Lesson 1) and **my real results**.
+Each lesson has a short explanation, runnable code (Python standard library only up to Lesson 6) and **my real results**.
 
 ## What I built so far
 
@@ -34,6 +34,7 @@ flowchart LR
 | 4 | [Local LLM with Ollama](lessons/04-local-llm-ollama) | Running Qwen locally, quantization, MoE, thinking vs non-thinking, calling the API. | `ollama_chat.py` |
 | 5 | [Embeddings and semantic search](lessons/05-embeddings-search) | Vectors, 768 dimensions, cosine similarity, search by meaning. | `semantic_search.py` |
 | 6 | [RAG](lessons/06-rag) | Retrieve → guard → augment → generate. Grounded answers and refusals. | `rag.py` |
+| 7 | [Documents and a vector database](lessons/07-documents-vector-db) | Loading files and PDFs, chunking, Chroma, answers with cited sources. | `ingest.py`, `ask.py` |
 
 Also see [interview notes](INTERVIEW_NOTES.md).
 
@@ -76,7 +77,7 @@ python lessons/06-rag/rag.py
 - [x] Local LLMs with Ollama
 - [x] Embeddings and vector search
 - [x] First RAG
-- [ ] Real documents: loading PDFs, chunking, a vector database (Chroma), citing sources
+- [x] Real documents: loading PDFs, chunking, a vector database (Chroma), citing sources
 - [ ] Web chat UI and evaluation set
 - [ ] Tool calling and agents
 - [ ] My own MCP server connected to the local LLM
