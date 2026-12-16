@@ -57,7 +57,7 @@ Answer (384 prompt tokens): Call recordings are kept for 90 days [1].
 | 6 | [First RAG](lessons/06-rag) | Retrieve → guard → augment → generate. Grounded answers and refusals. | `rag.py` |
 | 7 | [Documents and a vector database](lessons/07-documents-vector-db) | Loading files and PDFs, chunking, Chroma, answers with cited sources. | `ingest.py`, `ask.py` |
 
-Also see my [interview notes](INTERVIEW_NOTES.md).
+Also see my [AI cheatsheet](AI_CHEATSHEET.md): quick answers to "what is all this AI stuff?"
 
 ## Key results
 
@@ -80,7 +80,7 @@ Also see my [interview notes](INTERVIEW_NOTES.md).
 ```
 local-ai-from-scratch/
 ├── README.md
-├── INTERVIEW_NOTES.md
+├── AI_CHEATSHEET.md
 ├── requirements.txt
 └── lessons/
     ├── 01-tokens/               tokens.py
