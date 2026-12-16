@@ -1,17 +1,36 @@
-# Interview notes
+# AI cheatsheet
+
+Quick, plain answers for when someone asks "so what is all this AI stuff?", plus the deeper follow-ups. Everything here comes from what I built and measured in this repo.
+
+## The basics in one line each
+
+| Term | Plain answer |
+|---|---|
+| **LLM** | A model that predicts the next token, over and over, in a loop. Chat is just that loop with a conversation as input. |
+| **Token** | A piece of text the model reads, about ¾ of an English word. Cost, speed and context size are all counted in tokens. |
+| **Temperature** | How adventurous the model is when picking the next token. Low = consistent, high = varied. |
+| **Attention** | How each word takes meaning from earlier words, so "bank" in "river bank" differs from "money bank". |
+| **Embedding / vector** | A list of numbers (768 for my model) describing what a text means. Similar meanings get similar numbers. |
+| **Cosine similarity** | One number from −1 to 1 saying how close two vectors are in meaning. |
+| **Vector database** | Stores embeddings on disk and finds the closest ones fast (Chroma, pgvector, Qdrant, Pinecone). |
+| **RAG** | Find the relevant documents, put them in the prompt, let the LLM answer from them. |
+| **Ollama vs Qwen** | Ollama is the engine that runs models; Qwen is the model. Like a JVM running a JAR. |
+| **Quantization** | Storing weights with fewer bits so a model fits in memory: 27B model is 56 GB at full precision, 17 GB at 4-bit. |
+| **MCP** | A standard protocol for how AI apps discover and call tools. Coming later in this repo. |
 
 ## What is a vector in AI?
 **Short:** "A vector is a list of numbers that represents something, like a word, sentence or image, as a point in a high-dimensional space. Embedding models are trained so similar meanings end up close together, which lets us compare meaning mathematically."
 
 **Longer:** "For example, nomic-embed-text turns a sentence into 768 numbers. 'How do I transfer a call?' and 'Send a caller to another queue' use different words but point in almost the same direction. We measure that with cosine similarity. This powers semantic search and RAG: embed documents once into a vector database, embed the question, find the nearest documents and pass them to the LLM as context."
 
-| Question | Answer |
+| Follow-up | Answer |
 |---|---|
 | What's an embedding? | The vector an embedding model produces for a piece of text. |
 | Why cosine and not distance? | Cosine measures direction (meaning) and ignores length. |
 | What's a vector database? | Stores embeddings and finds the nearest ones fast with approximate nearest-neighbour indexes (Chroma, pgvector, Qdrant, Pinecone). |
 | Do LLMs use vectors internally? | Yes: tokens become vectors, attention mixes them, the output is a vector of scores over the vocabulary. |
 | What are the dimensions? | Learned features, not hand-designed, so individual dimensions aren't human-readable. |
+| Who decides the numbers? | The embedding model, which learned how during training. Nobody types them. |
 
 ## What is RAG and how do you show it?
 "RAG is a pattern, not a single file: documents, an embedding model, a vector store, an LLM and orchestration code. I'd demo it live, show the architecture, explain the design decisions, then the code."
@@ -37,6 +56,9 @@
 
 ## Temperature
 "Temperature controls how adventurous the model is when picking the next token. I use 0–0.3 for RAG, code and tool calls so answers are consistent and grounded; higher for brainstorming. Low temperature means consistent, not correct."
+
+## Why are "thinking" models slower?
+"They generate hidden reasoning tokens before the answer. In my test the same two-sentence answer took 1,717 tokens and 24 seconds with thinking on, and 53 tokens and 0.8 seconds with it off, at the same ~70 tokens per second. Speed and cost follow the number of tokens."
 
 ## Ollama vs Qwen
 "Ollama is the runtime: it loads models, runs them on the GPU and serves an API. Qwen is the LLM itself, an open-weight model file. Like a JVM running a JAR."
