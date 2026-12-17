@@ -16,6 +16,10 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 | **RAG** | Find the relevant documents, put them in the prompt, let the LLM answer from them. |
 | **Ollama vs Qwen** | Ollama is the engine that runs models; Qwen is the model. Like a JVM running a JAR. |
 | **Quantization** | Storing weights with fewer bits so a model fits in memory: 27B model is 56 GB at full precision, 17 GB at 4-bit. |
+| **Chunk** | A small piece of a document (about a paragraph). Documents are cut into chunks once, before any questions. |
+| **Top-k** | How many of the best-matching chunks are sent to the LLM for each question. |
+| **Threshold** | The minimum similarity score needed to answer at all. Below it, the system says "I don't know". |
+| **Eval** | A test suite for an AI system: fixed questions with expected outcomes, scored automatically. |
 | **MCP** | A standard protocol for how AI apps discover and call tools. Coming later in this repo. |
 
 ## What is a vector in AI?
@@ -36,7 +40,7 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 "RAG is a pattern, not a single file: documents, an embedding model, a vector store, an LLM and orchestration code. I'd demo it live, show the architecture, explain the design decisions, then the code."
 
 ## My RAG, in one answer
-"I built a RAG system on a local model with Ollama: nomic-embed-text for retrieval and Qwen for generation. I pass the top 3 chunks because retrieval alone ranked the wrong document first and the LLM corrected it. A similarity threshold refuses out-of-scope questions without calling the LLM. I also found that a high similarity score doesn't guarantee the answer is in the chunk, so the system prompt tells the model to admit when the context doesn't contain the answer. Then I moved it onto real documents: files and PDFs are chunked by paragraph, embedded into Chroma once, and answers cite the source file for each claim."
+"I built a RAG system on a local model with Ollama: nomic-embed-text for retrieval and Qwen for generation. I pass the top 3 chunks because retrieval alone ranked the wrong document first and the LLM corrected it. A similarity threshold refuses out-of-scope questions without calling the LLM. I also found that a high similarity score doesn't guarantee the answer is in the chunk, so the system prompt tells the model to admit when the context doesn't contain the answer. Then I moved it onto real documents: files and PDFs are chunked by paragraph, embedded into Chroma once, and answers cite the source file for each claim. Finally I added a web chat page and an eval set of 14 questions; it scores 14/14, and I used it to pick a threshold of 0.6."
 
 ## Why chunk documents?
 "An embedding is always a fixed length, 768 numbers for my model, so a whole document squeezed into one vector gets blurry. Paragraph-sized chunks keep the meaning sharp and keep prompts short, because only the matching chunks go to the LLM. Too small is bad too, because a chunk cut mid-explanation loses context. In my test, paragraph chunks raised the top score from 0.77 to 0.85 compared with single sentences."
@@ -48,11 +52,33 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 | Problem I saw | Fix |
 |---|---|
 | Right document ranked second | Pass the top 3–5, let the LLM choose; add a reranker |
-| Out-of-scope question still returns results | Similarity threshold chosen by testing (0.5 for my model) |
+| Out-of-scope question still returns results | Similarity threshold chosen by testing (0.6 for my setup) |
 | High score but the answer isn't in the chunk | System prompt tells the model to say it doesn't know |
 | All top results from one document | Higher top-k or diversity search (MMR) |
 | Documents contradict each other | Fix the documents; RAG repeats what it's given |
 | Answer correct but incomplete | Prompt wording and chunk boundaries control completeness |
+
+## What is an eval?
+"An eval is a test suite for an AI system, like unit tests for normal code. AI output varies and can be partly right, so instead of one exact check you run a fixed set of realistic questions with known outcomes and score the results. Mine has 14 questions: 11 the documents can answer, with the expected source file and key facts, and 3 that should be refused. Every time I change a setting, model or prompt, I rerun it and compare, so I know whether the change helped."
+
+## Why threshold 0.6? Who decided it?
+"I did, based on testing. The embedding model produces the scores, but nobody gives you a cutoff. Every model has its own range; with mine, unrelated text still scores about 0.45. My eval showed irrelevant questions scoring up to 0.53 and relevant ones at least 0.62, so I set the threshold in that gap at 0.6. It blocks out-of-scope questions before they reach the LLM. If I change the documents or the embedding model, I rerun the eval and adjust." (The 768 dimensions have nothing to do with it; that's only the vector length.)
+
+## Why top-k 3? Who decided it?
+"Also me. Top-k is how many chunks go to the LLM, a trade-off between finding the answer and keeping the prompt small. 3–5 is a common starting point. My eval found the right file 11 out of 11 times with both 3 and 5, and 3 was faster (0.6 s vs 1.0 s per question), so I kept 3."
+
+## Does top-k split my documents?
+"No. Documents are split into chunks once, when they're loaded, controlled by chunk size (600 characters gave me 9 chunks). The question is never split; it becomes one vector, every stored chunk gets a score, and top-k only picks how many of the best ones to send."
+
+## Who decides what?
+| Setting | Who decides | How |
+|---|---|---|
+| Vector size (768) | The embedding model's designers | Fixed by the model |
+| Similarity scores | The embedding model | Calculated automatically |
+| Threshold | Me | Picked from the gap my eval shows |
+| Top-k | Me | Started at 3–5, confirmed with my eval |
+| Chunk size | Me | Tested by re-running ingest and the eval |
+| Eval questions | Me | Realistic questions with known answers |
 
 ## Temperature
 "Temperature controls how adventurous the model is when picking the next token. I use 0–0.3 for RAG, code and tool calls so answers are consistent and grounded; higher for brainstorming. Low temperature means consistent, not correct."
