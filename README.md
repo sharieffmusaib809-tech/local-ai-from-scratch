@@ -1,86 +1,179 @@
 # Local AI from scratch
 
-A hands-on learning journey from "how does an LLM actually work?" to a **RAG system that answers questions from documents, running entirely on my own Mac** with no cloud APIs.
+A hands-on learning journey from "how does an LLM actually work?" to a **chat assistant that answers questions from documents, running entirely on my own Mac** with no cloud services.
 
-The end goal is my own local LLM setup with my own RAG and my own MCP server, understanding every layer along the way. Each lesson has a short explanation, runnable code and **my real results**, including where things went wrong.
+It's written for people who are new to AI. Every lesson explains the idea in plain words, has small runnable code, and shows **my real results**, including where things went wrong.
 
 > Learning project only. Uses public open-source tools and made-up sample data. No company code, data or internal information.
 
-## What I built so far
+---
 
-A RAG pipeline over a folder of documents, with two local models served by [Ollama](https://ollama.com):
+## New to AI? Start here
 
-- `nomic-embed-text` turns each chunk of text into 768 numbers (an embedding) for search by meaning
-- `qwen3.5:4b` reads the retrieved chunks and writes the answer, citing its sources
-- [Chroma](https://www.trychroma.com) stores the chunks and vectors on disk
+**An LLM (large language model)** is the technology behind ChatGPT and Claude. Underneath, it does one simple thing: given some text, it predicts the next word (more precisely, the next *token*), adds it, and repeats. A 100-word answer is that step repeated about 130 times.
+
+**The problem:** an LLM only knows what it saw during training. It doesn't know your company's handbook, and when it doesn't know, it can confidently make things up.
+
+**The fix is RAG (retrieval-augmented generation)**, which works like an open-book exam:
+
+1. **Find** the pages of your documents that relate to the question
+2. **Give** those pages to the LLM together with the question
+3. **Answer** using only those pages, and say which page each fact came from
+
+**Why "local"?** Everything here runs on a laptop: the models, the database and the app. Nothing is sent to the internet, it costs nothing per question, and you can see every step.
+
+For one-line definitions of every term (token, embedding, vector, threshold, top-k, eval…), see the [AI cheatsheet](AI_CHEATSHEET.md).
+
+---
+
+## What I built: the Handbook assistant
+
+A chat page that answers questions about a (fictional) contact-center handbook, with sources for every answer and a refusal when the answer isn't in the documents.
+
+```
+You:        How long are call recordings kept?
+Assistant:  Call recordings are kept for 90 days [1].
+            Sources: [1] 0.852 recordings-policy.md · chunk 0
+
+You:        When should I escalate a refund?
+Assistant:  You should escalate a refund if it is above 500 dollars [1].
+            Sources: [1] 0.769 escalations.md · chunk 0
+
+You:        What is my name?
+Assistant:  I don't have that information.
+            Stopped by the relevance guard (best score 0.45)
+```
+
+It passes **14 out of 14** questions in its test set (the "eval"): 11 it should answer and 3 it should refuse.
+
+### How it works
 
 ```mermaid
 flowchart LR
-    subgraph Ingest["ingest.py (run once)"]
-        D[docs/ .md .txt .pdf] --> C[Chunk by paragraph]
-        C --> E1[Embed chunks]
-        E1 --> V[(Chroma<br/>vector DB)]
+    subgraph Prepare["1. Prepare documents (once)"]
+        D[Handbook files<br/>.md .txt .pdf] --> C[Cut into<br/>paragraph chunks]
+        C --> E1[Turn each chunk<br/>into 768 numbers]
+        E1 --> V[(Vector database<br/>Chroma)]
     end
-    subgraph Ask["ask.py (every question)"]
-        Q[Question] --> E2[Embed question]
-        E2 --> R[Top 3 chunks]
+    subgraph Answer["2. Answer a question (every time)"]
+        B[Chat page] --> Q[Question]
+        Q --> E2[Turn question<br/>into 768 numbers]
+        E2 --> R[Find the 3 closest<br/>chunks]
         V --> R
-        R --> G{Best score<br/>below 0.5?}
-        G -- yes --> N["I don't have that information"]
-        G -- no --> P[Prompt: rules + numbered sources + question]
-        P --> L[Local LLM, temperature 0]
-        L --> A["Answer with citations [1] [2]"]
+        R --> G{Close enough?<br/>score ≥ 0.6}
+        G -- no --> N["I don't have that information"]
+        G -- yes --> L[Local LLM reads<br/>the 3 chunks]
+        L --> A["Answer with sources [1] [2]"]
+        A --> B
+        N --> B
     end
 ```
 
-Example from my run:
+| Piece | What it is | Tool |
+|---|---|---|
+| Embedding model | Turns text into 768 numbers that capture its meaning, so similar meanings get similar numbers | `nomic-embed-text` |
+| Vector database | Stores the chunks and their numbers, and finds the closest ones fast | Chroma |
+| LLM | Reads the chosen chunks and writes the answer | `qwen3.5:4b` |
+| Model runner | Runs both models on the Mac and gives them an API | Ollama |
+| App | A small web server and chat page | Python standard library + HTML |
 
+---
+
+## Try it yourself, step by step
+
+Tested on a MacBook Pro (Apple M5 Pro, 48 GB). Any Apple Silicon Mac with 16 GB or more should work.
+
+**1. Install Ollama** (runs the AI models locally): download it from [ollama.com/download](https://ollama.com/download) and open it.
+
+**2. Download the two models** (a few GB in total):
+```bash
+ollama pull qwen3.5:4b
+ollama pull nomic-embed-text
 ```
-Ask a question: How long are call recordings kept?
-Retrieved:
-  [1] 0.852  recordings-policy.md (chunk 0)
-  [2] 0.691  recordings-policy.md (chunk 1)
-  [3] 0.584  escalations.md (chunk 1)
 
-Answer (384 prompt tokens): Call recordings are kept for 90 days [1].
+**3. Get the code and set up Python:**
+```bash
+git clone https://github.com/sharieffmusaib809-tech/local-ai-from-scratch.git
+cd local-ai-from-scratch
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Lessons
+**4. Build the document database** (once):
+```bash
+cd lessons/07-documents-vector-db
+python ingest.py
+```
+You should see `Stored 9 chunks in chroma_db/`.
 
-| # | Lesson | What I learned | Code |
+**5. Start the chat page:**
+```bash
+cd ../08-web-ui-and-evals
+python app.py
+```
+Open **http://localhost:8000** and ask a question. Press Ctrl+C in the terminal to stop.
+
+**6. Run the test set:**
+```bash
+python eval.py
+```
+
+### If something goes wrong
+| Problem | Fix |
+|---|---|
+| `ModuleNotFoundError: No module named 'chromadb'` | Activate the environment: `source .venv/bin/activate` |
+| `Connection refused` on port 11434 | Ollama isn't running. Open the Ollama app |
+| `ollama ps` shows nothing | Normal: models unload after ~5 idle minutes and reload on the next question |
+| An error saying the collection `handbook` doesn't exist | Run step 4 (`ingest.py`) first |
+| Answers are slow the first time | The model is loading into memory; later answers take about 1 second |
+
+---
+
+## The learning path
+
+Each lesson builds on the previous one. Lessons 1–3 explain how an LLM works inside; 4–8 build the assistant piece by piece.
+
+| # | Lesson | What you'll understand | What you build |
 |---|---|---|---|
-| 1 | [Tokens](lessons/01-tokens) | LLMs read tokens, not words. An LLM is a next-token predictor in a loop. | `tokens.py` |
-| 2 | [Sampling and temperature](lessons/02-sampling) | Logits → softmax → probabilities → pick. Temperature, top-k, top-p. | `sampling.py` |
-| 3 | [Attention](lessons/03-attention) | How each token takes meaning from earlier tokens. Q, K, V, causal mask, KV cache. | `attention.py` |
-| 4 | [Local LLM with Ollama](lessons/04-local-llm-ollama) | Running Qwen locally, quantization, MoE, thinking vs non-thinking, calling the API. | `ollama_chat.py` |
-| 5 | [Embeddings and semantic search](lessons/05-embeddings-search) | Vectors, 768 dimensions, cosine similarity, search by meaning. | `semantic_search.py` |
-| 6 | [First RAG](lessons/06-rag) | Retrieve → guard → augment → generate. Grounded answers and refusals. | `rag.py` |
-| 7 | [Documents and a vector database](lessons/07-documents-vector-db) | Loading files and PDFs, chunking, Chroma, answers with cited sources. | `ingest.py`, `ask.py` |
+| 1 | [Tokens](lessons/01-tokens) | Models read tokens, not words; why non-English text costs more | See any text split into tokens |
+| 2 | [Sampling and temperature](lessons/02-sampling) | How the model picks the next word, and what "temperature" changes | A word picker you can make calm or adventurous |
+| 3 | [Attention](lessons/03-attention) | How a word takes meaning from the words before it | A toy attention step ("river bank" vs "money bank") |
+| 4 | [Running an LLM locally](lessons/04-local-llm-ollama) | Ollama vs Qwen, model sizes, why "thinking" is slower | Calling a local model from Python |
+| 5 | [Embeddings and search by meaning](lessons/05-embeddings-search) | Vectors, 768 numbers, cosine similarity | Search that finds "supervisors" when you type "manager" |
+| 6 | [First RAG](lessons/06-rag) | Retrieve, guard, add to prompt, answer | A question-answering bot over 6 sentences |
+| 7 | [Real documents and a vector database](lessons/07-documents-vector-db) | Chunking, Chroma, citing sources | RAG over real files, with sources |
+| 8 | [Chat page and evaluation](lessons/08-web-ui-and-evals) | How chat apps work; testing AI with an eval set; choosing settings from evidence | The Handbook assistant and a 14-question test set |
 
-Also see my [AI cheatsheet](AI_CHEATSHEET.md): quick answers to "what is all this AI stuff?"
+Every lesson folder has its own README with the explanation, how to run it, my output and what I learned.
+
+---
 
 ## Key results
 
 | Lesson | Experiment | Result |
 |---|---|---|
 | 1 | Tokens for one greeting | "Hello" = 1 token, "नमस्ते" = 6 tokens |
-| 4 | Generation speed, `qwen3.5:4b` on M5 Pro | **~72 tokens/s**, 100% GPU, 4.1 GB in memory |
-| 4 | Same answer, thinking on vs off | **1,717 tokens / 24 s** vs **53 tokens / 0.8 s** |
 | 4 | Temperature 0 vs 1.5 (name ideas) | Nexus ×3 vs Botch, TalkBot, Nexus |
+| 4 | Generation speed, `qwen3.5:4b` | **~72 tokens/s**, 100% GPU, 4.1 GB in memory |
+| 4 | Same answer, thinking on vs off | **1,717 tokens / 24 s** vs **53 tokens / 0.8 s** |
 | 5 | "Can my manager listen to my calls?" | Matched "Supervisors can monitor live calls" (0.729) with no shared words |
 | 5 | "Where can I get food?" | Search ranked "Meal status" above the cafeteria: embeddings capture topic, not intent |
-| 6 | Same food question through RAG | The LLM read the top 3 and answered with the cafeteria |
-| 6 | "How long are recordings kept?" (6 sentences) | Top doc scored 0.766 but had no answer; the model said it didn't know |
+| 6 | Same question through RAG | The LLM read the top 3 and answered with the cafeteria |
+| 6 | "How long are recordings kept?" (6 sentences) | Top match scored 0.766 but had no answer; the model said it didn't know |
 | 7 | Same question on real documents | Score rose to **0.852**; answered "90 days [1]" |
-| 7 | "Capital of France?" | Best score ~0.46, refused by the 0.5 threshold without calling the LLM |
-| 7 | "Customer transferred twice?" | All top 3 came from one file and the sample docs contradicted each other, so the answer did too |
+| 7 | "Customer transferred twice?" | All top 3 came from one file, and contradictory sample docs gave a contradictory answer |
+| 8 | Eval with top-k 5 / threshold 0.5, and top-k 3 / threshold 0.6 | Both **14/14**; at 0.6 the guard blocked out-of-scope questions instantly instead of calling the LLM |
+| 8 | Choosing the threshold | Irrelevant questions scored up to 0.53, relevant ones at least 0.62, so 0.6 sits in the gap |
+
+---
 
 ## Project structure
 
 ```
 local-ai-from-scratch/
-├── README.md
-├── AI_CHEATSHEET.md
+├── README.md               ← you are here
+├── AI_CHEATSHEET.md        ← plain answers to "what is all this AI stuff?"
 ├── requirements.txt
 └── lessons/
     ├── 01-tokens/               tokens.py
@@ -89,57 +182,34 @@ local-ai-from-scratch/
     ├── 04-local-llm-ollama/     ollama_chat.py
     ├── 05-embeddings-search/    semantic_search.py
     ├── 06-rag/                  rag.py
-    └── 07-documents-vector-db/  ingest.py, ask.py, ollama_client.py, docs/
+    ├── 07-documents-vector-db/  ingest.py, ask.py, ollama_client.py, docs/
+    └── 08-web-ui-and-evals/     app.py, index.html, rag_core.py, eval.py, eval_set.json
 ```
-
-Every lesson folder has its own README with the explanation, how to run it, my output and what I learned.
 
 ## Tech stack
 
 | Part | Tool |
 |---|---|
-| LLM runtime | Ollama (MLX runner on Apple Silicon) |
+| Model runner | Ollama (MLX runner on Apple Silicon) |
 | Chat model | `qwen3.5:4b` (4-bit, 4.1 GB) |
 | Embedding model | `nomic-embed-text` (768 dimensions, 274 MB) |
 | Vector database | Chroma, cosine similarity |
 | PDF reading | pypdf |
-| Language | Python 3, standard library for Lessons 1–6 |
-
-## Setup
-
-Tested on a MacBook Pro (M5 Pro, 48 GB).
-
-```bash
-# Python environment
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Ollama: install the app from https://ollama.com/download, then
-ollama pull qwen3.5:4b
-ollama pull nomic-embed-text
-```
-
-Run the latest RAG:
-
-```bash
-cd lessons/07-documents-vector-db
-python ingest.py     # build the vector database from docs/
-python ask.py        # ask questions
-```
+| Web app | Python's built-in `http.server` and plain HTML/JavaScript |
+| Language | Python 3 |
 
 ## Roadmap
 
 - [x] How LLMs work: tokens, sampling, attention
-- [x] Local LLMs with Ollama
-- [x] Embeddings and vector search
+- [x] Running LLMs locally with Ollama
+- [x] Embeddings and search by meaning
 - [x] First RAG
-- [x] Real documents: loading PDFs, chunking, a vector database, citing sources
-- [ ] Web chat UI and an evaluation set
+- [x] Real documents, chunking, a vector database, cited sources
+- [x] Web chat page and an evaluation set
 - [ ] Tool calling and agents
 - [ ] My own MCP server connected to the local LLM
-- [ ] Production: evals, observability, guardrails
+- [ ] Production: better evals, observability, guardrails
 
 ## Approach
 
-Build first, then open the hood: get each piece working with minimal code and no frameworks, see where it breaks, learn the theory that explains it, then improve it. I used Claude as a tutor and pair programmer throughout; the experiments, results and notes are from my own runs.
+Build first, then open the hood: get each piece working with minimal code and no frameworks, see where it breaks, learn the theory that explains it, then improve it and measure the result. I used Claude as a tutor and pair programmer throughout; the experiments, results and notes are from my own runs.
