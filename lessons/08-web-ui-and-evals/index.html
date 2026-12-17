@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbook assistant</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --ink: #14181f; --mute: #5b6472; --line: #dde1e7; --accent: #2f5bd3; --warn: #a15c00; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111418; --card: #1a1e24; --ink: #e8ebf0; --mute: #9aa3af; --line: #2c323b; --accent: #7fa2ff; --warn: #f0b35a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 120px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--mute); margin: 0 0 24px; }
+  .msg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .q { font-weight: 600; }
+  .meta { color: var(--mute); font-size: 13px; margin-top: 8px; }
+  .refused { color: var(--warn); }
+  details { margin-top: 10px; font-size: 14px; }
+  summary { cursor: pointer; color: var(--accent); }
+  .src { border-top: 1px solid var(--line); padding: 8px 0; }
+  .src b { font-variant-numeric: tabular-nums; }
+  .src p { margin: 4px 0 0; color: var(--mute); white-space: pre-wrap; }
+  form { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 16px; }
+  .bar { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+  input { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .examples button { background: none; color: var(--accent); border: 1px solid var(--line); padding: 6px 10px; margin: 0 6px 6px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Handbook assistant</h1>
+  <p class="sub">Answers from the Lesson 7 documents, using a local model. Nothing leaves this Mac.</p>
+  <div class="examples" id="examples"></div>
+  <div id="log"></div>
+</main>
+<form id="form">
+  <div class="bar">
+    <input id="q" placeholder="How long are call recordings kept?" autocomplete="off" autofocus>
+    <button id="send">Ask</button>
+  </div>
+</form>
+<script>
+const log = document.getElementById('log');
+const input = document.getElementById('q');
+const send = document.getElementById('send');
+
+['How long are call recordings kept?', 'Can I combine my two breaks?', 'When should I escalate a refund?', 'What is the capital of France?']
+  .forEach(text => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = text;
+    b.onclick = () => { input.value = text; ask(); };
+    document.getElementById('examples').appendChild(b);
+  });
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;   // textContent, never innerHTML, for model output
+  return e;
+}
+
+async function ask() {
+  const question = input.value.trim();
+  if (!question) { input.focus(); return; }
+  input.value = ''; send.disabled = true;
+
+  const card = el('div', 'msg');
+  card.append(el('div', 'q', question));
+  const answer = el('div', '', 'Thinking…');
+  card.append(answer);
+  log.prepend(card);
+
+  const started = performance.now();
+  try {
+    const res = await fetch('/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ question }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+
+    answer.textContent = data.answer;
+    if (data.refused) answer.className = 'refused';
+    const secs = ((performance.now() - started) / 1000).toFixed(1);
+    card.append(el('div', 'meta', data.guard
+      ? `Stopped by the relevance guard (best score ${data.sources[0]?.score ?? '–'}) · ${secs} s`
+      : `${data.prompt_tokens} prompt tokens · ${secs} s`));
+
+    const det = el('details');
+    det.append(el('summary', '', `Sources (${data.sources.length})`));
+    data.sources.forEach(s => {
+      const row = el('div', 'src');
+      row.append(el('b', '', `[${s.n}] ${s.score.toFixed(3)}  `), document.createTextNode(`${s.source} · chunk ${s.chunk}`));
+      row.append(el('p', '', s.text));
+      det.append(row);
+    });
+    card.append(det);
+  } catch (err) {
+    answer.textContent = `Something went wrong: ${err.message}. Is Ollama running?`;
+    answer.className = 'refused';
+  } finally {
+    send.disabled = false; input.focus();
+  }
+}
+
+document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); ask(); });
+</script>
+</body>
+</html>
