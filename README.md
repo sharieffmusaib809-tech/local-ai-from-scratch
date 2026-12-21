@@ -166,6 +166,8 @@ Every lesson folder has its own README with the explanation, how to run it, my o
 | 7 | "Customer transferred twice?" | All top 3 came from one file, and contradictory sample docs gave a contradictory answer |
 | 8 | Eval with top-k 5 / threshold 0.5, and top-k 3 / threshold 0.6 | Both **14/14**; at 0.6 the guard blocked out-of-scope questions instantly instead of calling the LLM |
 | 8 | Choosing the threshold | Irrelevant questions scored up to 0.53, relevant ones at least 0.62, so 0.6 sits in the gap |
+| 9 | 1234 × 5678 without vs with tools | **7,007,244** (wrong, stated confidently) vs **7,006,652** (correct, via the calculator tool) |
+| 9 | "How many weeks are 90 days?" | The model searched the handbook but skipped the calculator and divided by itself: small models follow tool instructions loosely |
 
 ---
 
