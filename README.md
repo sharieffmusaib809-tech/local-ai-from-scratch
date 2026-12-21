@@ -145,6 +145,7 @@ Each lesson builds on the previous one. Lessons 1–3 explain how an LLM works i
 | 7 | [Real documents and a vector database](lessons/07-documents-vector-db) | Chunking, Chroma, citing sources | RAG over real files, with sources |
 | 8 | [Chat page and evaluation](lessons/08-web-ui-and-evals) | How chat apps work; testing AI with an eval set; choosing settings from evidence | The Handbook assistant and a 14-question test set |
 | 9 | [Tool calling](lessons/09-tool-calling) | How a model "uses" tools: it writes a request, your code runs the function | A model with a clock, a safe calculator and handbook search |
+| 10 | [Agents](lessons/10-agents) | How a model works through a multi-step task on its own; who decides what; why guardrails belong in code | A ticket-triage agent that checks the handbook, reads tickets and writes a report with your approval |
 
 Every lesson folder has its own README with the explanation, how to run it, my output and what I learned.
 
@@ -168,6 +169,9 @@ Every lesson folder has its own README with the explanation, how to run it, my o
 | 8 | Choosing the threshold | Irrelevant questions scored up to 0.53, relevant ones at least 0.62, so 0.6 sits in the gap |
 | 9 | 1234 × 5678 without vs with tools | **7,007,244** (wrong, stated confidently) vs **7,006,652** (correct, via the calculator tool) |
 | 9 | "How many weeks are 90 days?" | The model searched the handbook but skipped the calculator and divided by itself: small models follow tool instructions loosely |
+| 10 | Agent: which tickets need escalating? | Correct (3 of 3, closed ticket ignored) in 3 steps and 7 tool calls, but **4,023 tokens** vs ~300 for one question |
+| 10 | Same report task, run twice | First run correct; second run wrongly skipped T-1001, after only the time in the input changed |
+| 10 | Refusing the agent's save | It kept retrying ("I apologize for the error"), so refusals are now enforced in code |
 
 ---
 
@@ -187,7 +191,8 @@ local-ai-from-scratch/
     ├── 06-rag/                  rag.py
     ├── 07-documents-vector-db/  ingest.py, ask.py, ollama_client.py, docs/
     ├── 08-web-ui-and-evals/     app.py, index.html, rag_core.py, eval.py, eval_set.json
-    └── 09-tool-calling/         tools.py, tool_calling.py
+    ├── 09-tool-calling/         tools.py, tool_calling.py
+    └── 10-agents/               agent.py, agent_tools.py, tickets.json
 ```
 
 ## Tech stack
@@ -211,7 +216,7 @@ local-ai-from-scratch/
 - [x] Real documents, chunking, a vector database, cited sources
 - [x] Web chat page and an evaluation set
 - [x] Tool calling
-- [ ] Agents
+- [x] Agents
 - [ ] My own MCP server connected to the local LLM
 - [ ] Production: better evals, observability, guardrails
 
