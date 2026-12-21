@@ -132,7 +132,7 @@ python eval.py
 
 ## The learning path
 
-Each lesson builds on the previous one. Lessons 1–3 explain how an LLM works inside; 4–8 build the assistant piece by piece.
+Each lesson builds on the previous one. Lessons 1–3 explain how an LLM works inside; 4–8 build the assistant piece by piece; 9 onwards gives the model tools, leading to agents and MCP.
 
 | # | Lesson | What you'll understand | What you build |
 |---|---|---|---|
@@ -144,6 +144,7 @@ Each lesson builds on the previous one. Lessons 1–3 explain how an LLM works i
 | 6 | [First RAG](lessons/06-rag) | Retrieve, guard, add to prompt, answer | A question-answering bot over 6 sentences |
 | 7 | [Real documents and a vector database](lessons/07-documents-vector-db) | Chunking, Chroma, citing sources | RAG over real files, with sources |
 | 8 | [Chat page and evaluation](lessons/08-web-ui-and-evals) | How chat apps work; testing AI with an eval set; choosing settings from evidence | The Handbook assistant and a 14-question test set |
+| 9 | [Tool calling](lessons/09-tool-calling) | How a model "uses" tools: it writes a request, your code runs the function | A model with a clock, a safe calculator and handbook search |
 
 Every lesson folder has its own README with the explanation, how to run it, my output and what I learned.
 
@@ -183,7 +184,8 @@ local-ai-from-scratch/
     ├── 05-embeddings-search/    semantic_search.py
     ├── 06-rag/                  rag.py
     ├── 07-documents-vector-db/  ingest.py, ask.py, ollama_client.py, docs/
-    └── 08-web-ui-and-evals/     app.py, index.html, rag_core.py, eval.py, eval_set.json
+    ├── 08-web-ui-and-evals/     app.py, index.html, rag_core.py, eval.py, eval_set.json
+    └── 09-tool-calling/         tools.py, tool_calling.py
 ```
 
 ## Tech stack
@@ -206,7 +208,8 @@ local-ai-from-scratch/
 - [x] First RAG
 - [x] Real documents, chunking, a vector database, cited sources
 - [x] Web chat page and an evaluation set
-- [ ] Tool calling and agents
+- [x] Tool calling
+- [ ] Agents
 - [ ] My own MCP server connected to the local LLM
 - [ ] Production: better evals, observability, guardrails
 
