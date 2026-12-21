@@ -21,6 +21,8 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 | **Threshold** | The minimum similarity score needed to answer at all. Below it, the system says "I don't know". |
 | **Eval** | A test suite for an AI system: fixed questions with expected outcomes, scored automatically. |
 | **Tool calling** | The model writes a request like "call calculate('1234 * 5678')"; your code runs the function and gives back the result. |
+| **Agent** | An LLM that works through a task on its own in a loop: decide the next step, call a tool, read the result, repeat until done. |
+| **Human in the loop** | The agent must ask a person before doing anything that changes something, like saving a file. |
 | **MCP** | A standard protocol for how AI apps discover and call tools. Coming later in this repo. |
 
 ## What is a vector in AI?
@@ -58,6 +60,8 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 | All top results from one document | Higher top-k or diversity search (MMR) |
 | Documents contradict each other | Fix the documents; RAG repeats what it's given |
 | Answer correct but incomplete | Prompt wording and chunk boundaries control completeness |
+| Agent retries an action the user refused | Enforce refusals in code, not just in the prompt |
+| Same agent task gives different answers | Test agents with evals; never trust a single run |
 
 ## What is an eval?
 "An eval is a test suite for an AI system, like unit tests for normal code. AI output varies and can be partly right, so instead of one exact check you run a fixed set of realistic questions with known outcomes and score the results. Mine has 14 questions: 11 the documents can answer, with the expected source file and key facts, and 3 that should be refused. Every time I change a setting, model or prompt, I rerun it and compare, so I know whether the change helped."
@@ -86,6 +90,12 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 
 ## Why are "thinking" models slower?
 "They generate hidden reasoning tokens before the answer. In my test the same two-sentence answer took 1,717 tokens and 24 seconds with thinking on, and 53 tokens and 0.8 seconds with it off, at the same ~70 tokens per second. Speed and cost follow the number of tokens."
+
+## What is an agent, and who tells it when to plan?
+"An agent is an LLM in a loop with tools and a goal: at each step it decides what to do next, my code runs the tool, the result goes back, and it repeats until it decides it's done. Three things drive it: the model's training gives it the general skill of using tools, my system prompt gives it the rules, like 'check the handbook before escalating', and the task plus the tool results decide each specific step. Nobody hard-codes the order. My ticket agent chose 'list tickets, read rules, fetch each ticket, answer' by itself."
+
+## What went wrong with my agent, and how did you fix it?
+"Two things. The same task gave a different, wrong answer on a second run, after only the time in the input changed, so I don't trust single runs and test agents with evals. And when I refused its request to save a report, it kept retrying and apologising. The prompt wasn't enough, so I enforced it in code: a refused action is remembered, and if the agent tries it again the run stops. Anything that must always or never happen belongs in code; the prompt is for guidance."
 
 ## Does the model run the tools itself?
 "No. An LLM can only write text. With tool calling it writes a request in a trained format, like 'call calculate with 1234 * 5678'. My code reads that request, runs the real function, and sends the result back as text so the model can write the final answer. The functions live in my app, not in the model. That's also why it's safe: nothing happens unless my code chooses to run it."
