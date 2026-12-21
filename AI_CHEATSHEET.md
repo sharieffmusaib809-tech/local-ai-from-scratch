@@ -20,6 +20,7 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 | **Top-k** | How many of the best-matching chunks are sent to the LLM for each question. |
 | **Threshold** | The minimum similarity score needed to answer at all. Below it, the system says "I don't know". |
 | **Eval** | A test suite for an AI system: fixed questions with expected outcomes, scored automatically. |
+| **Tool calling** | The model writes a request like "call calculate('1234 * 5678')"; your code runs the function and gives back the result. |
 | **MCP** | A standard protocol for how AI apps discover and call tools. Coming later in this repo. |
 
 ## What is a vector in AI?
@@ -85,6 +86,16 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 
 ## Why are "thinking" models slower?
 "They generate hidden reasoning tokens before the answer. In my test the same two-sentence answer took 1,717 tokens and 24 seconds with thinking on, and 53 tokens and 0.8 seconds with it off, at the same ~70 tokens per second. Speed and cost follow the number of tokens."
+
+## Does the model run the tools itself?
+"No. An LLM can only write text. With tool calling it writes a request in a trained format, like 'call calculate with 1234 * 5678'. My code reads that request, runs the real function, and sends the result back as text so the model can write the final answer. The functions live in my app, not in the model. That's also why it's safe: nothing happens unless my code chooses to run it."
+
+## Ollama, Hugging Face and LLMs: what's what?
+| Name | What it is | An LLM? |
+|---|---|---|
+| Qwen, Llama, Gemma, GPT, Claude | Trained models that predict the next token | Yes |
+| Ollama | Software that runs models on your machine | No |
+| Hugging Face | A website for sharing models (like GitHub for AI) plus Python libraries | No |
 
 ## Ollama vs Qwen
 "Ollama is the runtime: it loads models, runs them on the GPU and serves an API. Qwen is the LLM itself, an open-weight model file. Like a JVM running a JAR."
