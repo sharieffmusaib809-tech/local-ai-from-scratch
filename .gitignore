@@ -14,3 +14,6 @@ chroma_db/
 
 # macOS
 .DS_Store
+
+# Reports written by the Lesson 10 agent
+reports/
