@@ -1,0 +1,8 @@
+[
+  {"id": "T-1001", "status": "open", "summary": "Billing dispute", "transfers": 0, "refund_amount": 650, "customer_asked_for_manager": false, "minutes_waiting": 40},
+  {"id": "T-1002", "status": "open", "summary": "Password reset question", "transfers": 1, "refund_amount": 0, "customer_asked_for_manager": false, "minutes_waiting": 12},
+  {"id": "T-1003", "status": "open", "summary": "Internet outage at home", "transfers": 2, "refund_amount": 0, "customer_asked_for_manager": false, "minutes_waiting": 135},
+  {"id": "T-1004", "status": "open", "summary": "Delivery delay complaint", "transfers": 0, "refund_amount": 0, "customer_asked_for_manager": true, "minutes_waiting": 25},
+  {"id": "T-1005", "status": "open", "summary": "Late delivery refund", "transfers": 1, "refund_amount": 120, "customer_asked_for_manager": false, "minutes_waiting": 8},
+  {"id": "T-1006", "status": "closed", "summary": "Duplicate charge", "transfers": 0, "refund_amount": 900, "customer_asked_for_manager": false, "minutes_waiting": 0}
+]
