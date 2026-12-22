@@ -3,7 +3,7 @@
 MCP messages are JSON-RPC: small JSON objects, one per line, sent over stdin/stdout.
 Usually an app starts this file for you. To watch it talk, run: python mcp_client_raw.py
 """
-import json, sys
+import json, os, sys
 from shared_tools import mcp_tool_list, run
 
 def log(*parts):
@@ -23,6 +23,13 @@ def handle(method, params):
     if method == "ping":
         return {}
     raise LookupError(method)
+
+# Lab step 7: run with BREAK_STDOUT=1 to see what one stray print() to stdout does.
+# BREAK_STDOUT=2 shows the fix: the same message sent to stderr instead.
+if os.environ.get("BREAK_STDOUT") == "1":
+    print("hello, I'm starting up")                      # wrong: stdout is for protocol messages
+elif os.environ.get("BREAK_STDOUT") == "2":
+    print("hello, I'm starting up", file=sys.stderr)     # right: logs go to stderr
 
 for line in sys.stdin:                   # read one JSON message per line, forever
     if not line.strip():
