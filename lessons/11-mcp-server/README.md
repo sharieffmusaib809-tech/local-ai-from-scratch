@@ -146,8 +146,8 @@ Needs Ollama running, Lesson 7's database, and `pip install mcp`.
 | 3 | `python mcp_client_raw.py` | A client is just code that starts the server and sends those lines |
 | 4 | `python mcp_client.py` | The SDK builds the same thing from normal functions |
 | 5 | `python mcp_client.py raw` | It's a standard: the official client works with my own server |
-| 6 | Add a `count_open_tickets` tool to `mcp_server.py` and run `python mcp_client.py` | A new tool appears in every client automatically |
-| 7 | Add `print("hello")` above the loop in `mcp_server_raw.py`, run `python mcp_client_raw.py`, then remove it | Why stdout belongs to the protocol |
+| 6 | `python mcp_client.py`, then `python mcp_client.py raw` (the `count_open_tickets` tool is already added to `mcp_server.py`) | A new tool appears in every client automatically |
+| 7 | `BREAK_STDOUT=1 python mcp_client_raw.py`, then `BREAK_STDOUT=2 python mcp_client_raw.py` | Why stdout belongs to the protocol |
 
 Messages to paste in step 1, one per line:
 ```
@@ -158,7 +158,7 @@ Messages to paste in step 1, one per line:
 {"jsonrpc":"2.0","id":5,"method":"hello"}
 ```
 
-Tool for step 6, added above `if __name__ == "__main__":`
+The step 6 tool, already added to `mcp_server.py`:
 ```python
 @mcp.tool()
 def count_open_tickets() -> str:
@@ -166,6 +166,8 @@ def count_open_tickets() -> str:
     import json
     return str(len(json.loads(agent_tools.list_open_tickets())))
 ```
+
+For step 7, `mcp_server_raw.py` has a built-in switch so the file never has to be broken by hand. `BREAK_STDOUT=1` prints one line to **stdout** before the server starts (the mistake); `BREAK_STDOUT=2` prints the same line to **stderr** (the fix). The setting only affects that one run.
 
 ## My results
 
@@ -244,6 +246,35 @@ Connected to mcp_server_raw.py
 calculate('1234 * 5678'):  7006652
 ```
 
+### Step 6: adding a tool
+```
+$ python mcp_client.py
+Tools offered:
+  ...
+  - count_open_tickets: Count how many customer tickets are currently open.
+      arguments: []
+
+count_open_tickets():
+   5
+
+$ python mcp_client.py raw
+...same 5 tools as before, no count_open_tickets, so the client skips calling it
+```
+
+### Step 7: one stray print() to stdout
+```
+$ BREAK_STDOUT=1 python mcp_client_raw.py
+→ client sends:   {"jsonrpc": "2.0", "id": 1, "method": "initialize", ...}
+[server] received initialize
+Traceback (most recent call last):
+  File ".../mcp_client_raw.py", line 23, in receive
+    reply = json.loads(server.stdout.readline())
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+$ python mcp_client_raw.py
+...works normally
+```
+
 ## What I learned
 | Finding | Lesson |
 |---|---|
@@ -255,6 +286,8 @@ calculate('1234 * 5678'):  7006652
 | The SDK built the tool list from docstrings and type hints | Real servers are normal functions; the SDK handles the protocol |
 | The official client worked with my 50-line server | It's a standard: anything that follows the rules works together |
 | The client sent `server/discover`, then fell back to `initialize` | **Version negotiation:** clients try the newest version and fall back to one both sides support |
+| After adding `count_open_tickets` to the server, the unchanged client listed and called it; against the raw server it skipped it | **Write once, every app sees it.** Clients discover tools at runtime instead of hard-coding them |
+| One `print()` to stdout crashed the client with `JSONDecodeError` | stdout belongs to the protocol; logs must go to stderr. The most common beginner MCP bug |
 
 ## Next
 Lesson 12 builds the **host**: my local Qwen model connected to this MCP server, so the model discovers and calls the tools through the standard protocol instead of having them built in. That completes the original goal: a local LLM with my own RAG and my own MCP server.
