@@ -1,3 +1,4 @@
 tiktoken
 chromadb
 pypdf
+mcp
