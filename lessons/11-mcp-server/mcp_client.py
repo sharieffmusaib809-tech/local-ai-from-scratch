@@ -47,6 +47,11 @@ async def main():
         result = await client.call_tool("calculate", {"expression": "1234 * 5678"})
         print("  ", result.content[0].text)
 
+        if any(t.name == "count_open_tickets" for t in listed.tools):   # only if this server offers it
+            print("\ncount_open_tickets():")
+            result = await client.call_tool("count_open_tickets", {})
+            print("  ", result.content[0].text)
+
         print("\nsearch_handbook('how long are recordings kept'):")
         result = await client.call_tool("search_handbook", {"query": "how long are recordings kept"})
         print("  ", result.content[0].text[:200].replace("\n", " "), "…")
