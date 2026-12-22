@@ -43,5 +43,12 @@ def get_ticket(ticket_id: str) -> str:
     asked for a manager, and minutes waiting. For example T-1001."""
     return agent_tools.get_ticket(ticket_id)
 
+# Lab step 6: a new tool. No client needs changing; they all discover it through tools/list.
+@mcp.tool()
+def count_open_tickets() -> str:
+    """Count how many customer tickets are currently open."""
+    import json
+    return str(len(json.loads(agent_tools.list_open_tickets())))
+
 if __name__ == "__main__":
     mcp.run()          # stdio by default: talk over stdin/stdout
