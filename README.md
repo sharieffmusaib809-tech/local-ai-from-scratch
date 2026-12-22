@@ -175,6 +175,7 @@ Every lesson folder has its own README with the explanation, how to run it, my o
 | 10 | Refusing the agent's save | It kept retrying ("I apologize for the error"), so refusals are now enforced in code |
 | 11 | Running my MCP server | ~78 MB of memory, 0% CPU while waiting, no model loaded: an MCP server is ordinary code with no GPU |
 | 11 | Official SDK client → my hand-written server | Same tools and answers; the client tried the newest protocol version, then fell back to the older handshake my server supports |
+| 11 | Added a tool to the server only | The unchanged client discovered and called it (`count_open_tickets` → 5): write once, every app sees it |
 
 ---
 
