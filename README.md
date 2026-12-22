@@ -146,6 +146,7 @@ Each lesson builds on the previous one. Lessons 1–3 explain how an LLM works i
 | 8 | [Chat page and evaluation](lessons/08-web-ui-and-evals) | How chat apps work; testing AI with an eval set; choosing settings from evidence | The Handbook assistant and a 14-question test set |
 | 9 | [Tool calling](lessons/09-tool-calling) | How a model "uses" tools: it writes a request, your code runs the function | A model with a clock, a safe calculator and handbook search |
 | 10 | [Agents](lessons/10-agents) | How a model works through a multi-step task on its own; who decides what; why guardrails belong in code | A ticket-triage agent that checks the handbook, reads tickets and writes a report with your approval |
+| 11 | [Building an MCP server](lessons/11-mcp-server) | What MCP is in practice (a protocol, not AI); host, client and server; where MCP sits; how it differs from built-in tools | An MCP server written by hand and again with the official SDK, plus clients to test both |
 
 Every lesson folder has its own README with the explanation, how to run it, my output and what I learned.
 
@@ -172,6 +173,8 @@ Every lesson folder has its own README with the explanation, how to run it, my o
 | 10 | Agent: which tickets need escalating? | Correct (3 of 3, closed ticket ignored) in 3 steps and 7 tool calls, but **4,023 tokens** vs ~300 for one question |
 | 10 | Same report task, run twice | First run correct; second run wrongly skipped T-1001, after only the time in the input changed |
 | 10 | Refusing the agent's save | It kept retrying ("I apologize for the error"), so refusals are now enforced in code |
+| 11 | Running my MCP server | ~78 MB of memory, 0% CPU while waiting, no model loaded: an MCP server is ordinary code with no GPU |
+| 11 | Official SDK client → my hand-written server | Same tools and answers; the client tried the newest protocol version, then fell back to the older handshake my server supports |
 
 ---
 
@@ -192,7 +195,8 @@ local-ai-from-scratch/
     ├── 07-documents-vector-db/  ingest.py, ask.py, ollama_client.py, docs/
     ├── 08-web-ui-and-evals/     app.py, index.html, rag_core.py, eval.py, eval_set.json
     ├── 09-tool-calling/         tools.py, tool_calling.py
-    └── 10-agents/               agent.py, agent_tools.py, tickets.json
+    ├── 10-agents/               agent.py, agent_tools.py, tickets.json
+    └── 11-mcp-server/           mcp_server_raw.py, mcp_client_raw.py, mcp_server.py, mcp_client.py, shared_tools.py
 ```
 
 ## Tech stack
@@ -205,6 +209,7 @@ local-ai-from-scratch/
 | Vector database | Chroma, cosine similarity |
 | PDF reading | pypdf |
 | Web app | Python's built-in `http.server` and plain HTML/JavaScript |
+| MCP | Hand-written JSON-RPC server, and the official `mcp` Python SDK |
 | Language | Python 3 |
 
 ## Roadmap
@@ -217,7 +222,8 @@ local-ai-from-scratch/
 - [x] Web chat page and an evaluation set
 - [x] Tool calling
 - [x] Agents
-- [ ] My own MCP server connected to the local LLM
+- [x] My own MCP server
+- [ ] Connect the local LLM to my MCP server
 - [ ] Production: better evals, observability, guardrails
 
 ## Approach
