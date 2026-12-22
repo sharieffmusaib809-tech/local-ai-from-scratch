@@ -23,7 +23,9 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 | **Tool calling** | The model writes a request like "call calculate('1234 * 5678')"; your code runs the function and gives back the result. |
 | **Agent** | An LLM that works through a task on its own in a loop: decide the next step, call a tool, read the result, repeat until done. |
 | **Human in the loop** | The agent must ask a person before doing anything that changes something, like saving a file. |
-| **MCP** | A standard protocol for how AI apps discover and call tools. Coming later in this repo. |
+| **MCP** | Model Context Protocol: a standard for how AI apps discover and call tools. Put tools in an MCP server once, and any MCP app can use them. |
+| **MCP server** | Ordinary code that offers tools through MCP. No LLM and no GPU inside. |
+| **Host / client** | The host is the AI app with the LLM; its client is the part that connects to an MCP server. |
 
 ## What is a vector in AI?
 **Short:** "A vector is a list of numbers that represents something, like a word, sentence or image, as a point in a high-dimensional space. Embedding models are trained so similar meanings end up close together, which lets us compare meaning mathematically."
@@ -99,6 +101,18 @@ Quick, plain answers for when someone asks "so what is all this AI stuff?", plus
 
 ## Does the model run the tools itself?
 "No. An LLM can only write text. With tool calling it writes a request in a trained format, like 'call calculate with 1234 * 5678'. My code reads that request, runs the real function, and sends the result back as text so the model can write the final answer. The functions live in my app, not in the model. That's also why it's safe: nothing happens unless my code chooses to run it."
+
+## What is MCP?
+"MCP, the Model Context Protocol, is an open standard for connecting AI apps to tools, like USB-C for AI. You put tools in an MCP server once, and any app that speaks MCP can ask what tools exist (`tools/list`) and run them (`tools/call`) with standard JSON messages. I built one by hand in about 50 lines and again with the official Python SDK, and the official client worked with both."
+
+## Is MCP code, AI or GPUs?
+"Neither AI nor GPUs. MCP itself is a protocol, a rulebook for messages, like HTTP. An MCP server is ordinary code: mine used about 78 MB of memory, 0% CPU while waiting, and no GPU. The only GPU in the picture runs the LLM, and any tool that uses AI itself, like my embedding search."
+
+## Where does MCP sit? Does the LLM talk to MCP?
+"No. The host app is the bridge. It speaks MCP to the server and the model's API to the LLM. At startup it asks the server for its tools and passes those descriptions to the model. When the model writes a tool request, the host turns it into an MCP tools/call, gets the result and gives it back to the model. The model never knows MCP exists."
+
+## How is MCP different from normal tool calling?
+"The same functions do the work. The difference is where they live and how they're reached. With built-in tools, they're imported into one app and only that app can use them. With MCP they live in a separate server with a standard interface, so any MCP app in any language can discover and use them, locally or over the network. It's like moving a function behind a REST API, but with a format made for AI tools."
 
 ## Ollama, Hugging Face and LLMs: what's what?
 | Name | What it is | An LLM? |
